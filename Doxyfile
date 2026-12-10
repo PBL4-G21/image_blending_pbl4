@@ -1,0 +1,18 @@
+# Doxygen config for PBL4 G2 (relative paths: run "doxygen Doxyfile" from this folder)
+PROJECT_NAME           = "PBL4 G2 Two-projector Blending"
+PROJECT_BRIEF          = "Alpha-blending masks for an overlapping two-projector display"
+OUTPUT_DIRECTORY       = docs
+INPUT                  = main.py blending
+FILE_PATTERNS          = *.py
+RECURSIVE              = YES
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+OPTIMIZE_OUTPUT_JAVA   = YES
+PYTHON_DOCSTRING       = NO
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+INPUT_ENCODING         = UTF-8
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = YES
