@@ -1,14 +1,38 @@
 {
   "gamma": 2.2,
-  "overlap_px": 373,
+  "overlap_px": 500,
   "measured": {
-    "resolution": "1280 x 800",
+    "resolution": "1470 x 956",
     "distance_between_lenses_m": 0.85,
-    "projected_image_width_m": 1.20,
-    "distance_to_screen_m": "TODO: measure (only needed for the geometry explanation)"
+    "projected_image_width_m": 1.2,
+    "distance_to_screen_m": 1.8
   },
   "projectors": [
-    {"name": "left",  "position_m": [-0.425, 0.0, -1.8], "resolution": [1280, 800], "throw_ratio": 1.5},
-    {"name": "right", "position_m": [ 0.425, 0.0, -1.8], "resolution": [1280, 800], "throw_ratio": 1.5}
+    {
+      "name": "left",
+      "position_m": [
+        -0.425,
+        0.0,
+        -1.8
+      ],
+      "resolution": [
+        1470,
+        956
+      ],
+      "throw_ratio": 1.5
+    },
+    {
+      "name": "right",
+      "position_m": [
+        0.425,
+        0.0,
+        -1.8
+      ],
+      "resolution": [
+        1470,
+        956
+      ],
+      "throw_ratio": 1.5
+    }
   ]
 }

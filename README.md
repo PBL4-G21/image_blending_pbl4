@@ -1,78 +1,167 @@
-# PBL4 G2 – Two-projector alpha blending (v1.3)
+# PBL4 G2 – Two-Projector Alpha Blending
 
-**New here? Read [START_HERE.md](START_HERE.md) first.** It has the folder map and the step-by-step plan for testing with the two projectors in class.
+Two projectors light one flat screen and overlap in the middle. The overlap strip is lit twice, so it is brighter than the rest of the image. This program builds a mask for each projector that fades its image out across the strip, so the two images add up to normal brightness and the seam disappears.
 
-Two projectors light one flat screen and overlap in the middle. This program builds smooth blending masks so the overlap is no brighter than the rest of the image.
+## Contents
 
-## Setup (each MacBook)
+- [Requirements](#requirements)
+- [Project structure](#project-structure)
+- [Configuration](#configuration)
+- [Running in the room](#running-in-the-room)
+- [Command reference](#command-reference)
+- [Output files](#output-files)
+- [Design](#design)
+- [Troubleshooting](#troubleshooting)
+- [Credits](#credits)
 
-```bash
-pip3 install opencv-python numpy pytest
-python3 -m pytest -q tests      # should say: 13 passed
-```
+## Requirements
 
-## In the room: from setup to demo
-
-One MacBook per projector. Plug the projector in as an **extended display**. `--offset-x` is the width of the laptop screen in pixels (e.g. 1440), so the window opens on the projector.
-
-**1. Measure the overlap with the ruler pattern**
-```bash
-python3 main.py pattern --side left  --offset-x 1440   # on the LEFT laptop
-python3 main.py pattern --side right --offset-x 1440   # on the RIGHT laptop
-```
-The red ruler (left) and blue ruler (right) count pixels from the inner edge. Look where the blue image starts on top of the red ruler and read the number, e.g. 300. That is the overlap in pixels.
-
-**2. Fine-tune live**
-```bash
-python3 main.py tune --side left --image images/source/panorama_lake.jpg --offset-x 1440
-```
-Move the sliders until the seam disappears: **overlap px** first, then **gamma x10** (try 18–24). Press **S** to save to `config.json`, or Esc to cancel. Copy the same two numbers into `config.json` on the other laptop.
-
-**3. Build the final images**
-```bash
-python3 main.py prepare --image images/source/panorama_lake.jpg
-```
-This writes into `ready_to_show/`: `left/` and `right/` (original + blended for each laptop), `masks/`, and `preview/` (simulated before/after).
-
-**4. Show it**
-```bash
-python3 main.py show --side left  --what original --offset-x 1440   # LEFT: before (bright band)
-python3 main.py show --side right --what original --offset-x 1440   # RIGHT: before
-python3 main.py show --side left  --what blended  --offset-x 1440   # LEFT: after
-python3 main.py show --side right --what blended  --offset-x 1440   # RIGHT: after
-```
-
-**5. Extra: blended video**
-```bash
-python3 main.py play --side left  --video media/sample_video.mp4 --offset-x 1440 --start-at 14:30:00
-python3 main.py play --side right --video media/sample_video.mp4 --offset-x 1440 --start-at 14:30:00
-```
-Use the **same** `--start-at` time on both laptops so they start together. Space pauses, Esc quits. Any video file works (.mp4, .mov). The sync is only as good as the two laptop clocks, so expect a small offset (≈0.1–0.5 s). It's fine for slow scenes, and not frame-perfect.
-
-## Demo photo
-
-`images/source/panorama_lake.jpg`: a lake panorama cropped to exactly 2187 × 800 (the combined screen). The overlap falls on the valley and the glacier reflection, so any seam would be easy to see. `ready_to_show/preview/` shows the simulated result before and after blending.
+- Python 3
+- One laptop per projector, each with the projector connected as an **extended display**
+- Packages:
 
 ```bash
-python3 main.py prepare --image images/source/panorama_lake.jpg
+pip3 install -r requirements.txt
 ```
 
-Photo by Rafael Peier on Unsplash (free to use under the Unsplash License).
+## Project structure
 
-## Test media
+```
+.
+├── README.md
+├── requirements.txt       Python packages (opencv-python, numpy)
+├── config.json            room measurements and tuning values
+├── main.py                entry point (BlendingApp and the command-line parser)
+├── configurator.py        reads and writes config.json, builds the Projector objects
+├── projector.py           pinhole model of one projector, ray-plane geometry
+├── mask_generator.py      blending masks (step, smooth, measured overlap)
+├── image_splitter.py      ImageSplitter, ScreenSimulator, apply_mask
+├── output.py              full-screen windows: ImageOutput, PatternOutput, TunerOutput
+└── images/
+    ├── original/          source image (panorama_lake.jpg)
+    ├── left/              generated: left image, before and after blending
+    ├── right/             generated: right image, before and after blending
+    ├── masks/             generated: blending masks
+    └── preview/           generated: simulated screen, before and after
+```
 
-| File | Size | Use |
-| --- | --- | --- |
-| `media/sample_video.mp4` | 6 s, 24 fps | Landscape with a white bar sweeping across: watch it cross the overlap |
+The `left/`, `right/`, `masks/` and `preview/` folders are created by `prepare`.
 
-Your own photo or video works too. It is stretched to 2187 × 800, so for best results use something with a similar wide shape (about 2.7 : 1).
+## Configuration
 
-## Two ways to find the overlap
+All settings live in `config.json`. Edit the `measured` block with the numbers from the room. Do not edit the `projectors` block by hand: it is rebuilt from `measured` every time the program starts.
+
+| Key | Meaning |
+| --- | --- |
+| `measured.resolution` | Projector resolution as `"width x height"`, e.g. `"1470 x 956"` |
+| `measured.distance_between_lenses_m` | Distance between the two lenses in metres |
+| `measured.projected_image_width_m` | Width of one projected image on the screen in metres |
+| `measured.distance_to_screen_m` | Distance from the lenses to the screen in metres |
+| `overlap_px` | Measured overlap in pixel columns. If set, measured mode is used |
+| `gamma` | Projector gamma, default 2.2 |
+| `projectors` | Generated from `measured` (position, resolution, throw ratio) |
+
+The throw ratio is computed as `distance_to_screen_m / projected_image_width_m`. Both laptops must use the same `config.json` values.
+
+## Running in the room
+
+Connect each projector to its laptop as an extended display (macOS: System Settings → Displays, not mirrored). `--offset-x` is the width of the laptop screen in pixels (1470 for the MacBook screen used here), so the window opens on the projector. Change it to match your laptop.
+
+One laptop drives the left projector and one drives the right. Run every `--side left` command on the left laptop and every `--side right` command on the right laptop. Take photos of the screen at each step.
+
+**1. Align and measure**
+
+```bash
+python3 main.py pattern --side left  --offset-x 1470   # left laptop
+python3 main.py pattern --side right --offset-x 1470   # right laptop
+```
+
+The left projector shows a red ruler and the right projector shows a blue ruler. Both count pixels from the inner edge (the edge facing the other projector).
+
+1. Move the projectors until both images are at the same height.
+2. Measure everything the `measured` block in `config.json` needs and enter it there:
+   - `resolution`: projector resolution as `"width x height"`
+   - `distance_between_lenses_m`: distance between the two lenses
+   - `projected_image_width_m`: width of one projected image on the screen
+   - `distance_to_screen_m`: distance from the lenses to the screen
+3. Find where the blue image starts on the red ruler and read the number. That is the overlap in pixels. Enter it as `overlap_px` in `config.json`.
+
+Use the same `config.json` values on both laptops. Press any key to close the pattern.
+
+**2. Build the final images**
+
+```bash
+python3 main.py prepare
+```
+
+`prepare` can find the overlap in two ways:
 
 | Mode | When | How |
 | --- | --- | --- |
-| Measured (default once `overlap_px` is in config.json) | In the room | Steps 1–2 above |
-| Geometry (`prepare --geometry`) | Before you have room access, or to explain the math | Projector positions + throw ratio in `config.json`; forward and inverse ray tracing |
+| Overlap in pixels (default when `overlap_px` is set in `config.json`) | In the room | Uses the overlap read from the ruler. `--overlap-px N` overrides the config value for one run |
+| Geometry (`prepare --geometry`) | Before room access, or to explain the maths | Ignores `overlap_px` and computes the overlap from the `measured` values with forward and inverse ray tracing |
+
+**3. Show the result**
+
+Before blending (shows the bright band):
+
+```bash
+python3 main.py show --side left  --what original --offset-x 1470   # left laptop
+python3 main.py show --side right --what original --offset-x 1470   # right laptop
+```
+
+After blending (the band should be gone):
+
+```bash
+python3 main.py show --side left  --what blended --offset-x 1470    # left laptop
+python3 main.py show --side right --what blended --offset-x 1470    # right laptop
+```
+
+Press any key to close an image before starting the next step.
+
+If there is no time to type commands, open the PNG files from `images/left/` and `images/right/` in an image viewer and go full screen on the projector. `show` is better because the window has no borders.
+
+**4. Fine-tune (only if it still looks weird)**
+
+Use this when the result of `prepare` still has a visible band or seam.
+
+```bash
+python3 main.py tune --side left --offset-x 1470
+```
+
+Move the **overlap px** slider until the seam disappears, then the **gamma x10** slider (try 18–24). Press **S** to save to `config.json`, or **Esc** to cancel. Copy the same two values into `config.json` on the other laptop, then run `prepare` and `show` again.
+
+## Command reference
+
+Global options go before the command:
+
+```bash
+python3 main.py [--config config.json] [--out images] <command> [options]
+```
+
+| Command | Options | What it does |
+| --- | --- | --- |
+| `prepare` | `--image PATH`, `--overlap-px N`, `--geometry` | Builds masks, blended images and previews |
+| `pattern` | `--side {left,right}`, `--offset-x N`, `--save FILE` | Shows the ruler pattern, or writes it to a file with `--save` |
+| `tune` | `--side {left,right}`, `--offset-x N`, `--image PATH` | Live sliders for overlap and gamma |
+| `show` | `--side {left,right}`, `--offset-x N`, `--what {original,blended,pattern}`, `--image PATH` | Shows one side full screen |
+
+Defaults: `--image` is `images/original/panorama_lake.jpg`, `--offset-x` is 0, `--what` is `blended`.
+
+## Output files
+
+`prepare` writes the following into the output folder (`images/` by default).
+
+| File | Content |
+| --- | --- |
+| `left/left_1_original.png`, `right/right_1_original.png` | Image for each projector, not blended |
+| `left/left_2_blended.png`, `right/right_2_blended.png` | Image for each projector, blended |
+| `masks/left_mask.png`, `masks/right_mask.png` | Blending masks |
+| `masks/*_mask_typeA_step.png` | Step masks (geometry mode only) |
+| `preview/preview_1_no_blending.png` | Simulated screen without blending |
+| `preview/preview_2_blended.png` | Simulated screen with blending |
+
+The source image is stretched to the full screen size (`2 × width − overlap_px` by `height`), so use a wide image with a similar shape for best results.
 
 ## Design
 
@@ -82,31 +171,31 @@ BlendingApp ──owns──► Configurator ──builds──► Projector (2)
      └──creates──► ProjectorOutput  (parent: full-screen window on one projector)
                      ├── ImageOutput    final blended still image
                      ├── PatternOutput  ruler for measuring the overlap
-                     ├── TunerOutput    live sliders for overlap + gamma
-                     └── VideoOutput    blended video (extra)
+                     └── TunerOutput    live sliders for overlap + gamma
 ```
 
-## Files
+| File | Class or function | Role |
+| --- | --- | --- |
+| `projector.py` | `Projector` | Pinhole model, forward and inverse ray tracing, ray-plane intersection |
+| `mask_generator.py` | `MaskGenerator` | Type A (1/counter) masks, Type B (smooth linear) masks, masks from a measured overlap |
+| `image_splitter.py` | `ImageSplitter`, `ScreenSimulator` | Cuts the source per projector; simulates the screen for the preview |
+| `configurator.py` | `Configurator` | Reads and writes `config.json`, builds the projectors, saves tuning |
+| `output.py` | `ProjectorOutput` and children | Full-screen windows on the projector |
+| `main.py` | `BlendingApp` | One method per command: `prepare`, `pattern`, `tune`, `show` |
 
-| File | What it does |
-| --- | --- |
-| `config.json` | Projector positions (m), resolution, throw ratio, gamma, measured `overlap_px` |
-| `blending/projector.py` | `Projector`: pinhole model, forward + inverse ray tracing, ray-plane intersection |
-| `blending/mask_generator.py` | `MaskGenerator`: Type A (1/counter) and Type B (smooth linear) masks |
-| `blending/image_splitter.py` | `ImageSplitter` cuts the source per projector; `ScreenSimulator` previews the screen |
-| `blending/configurator.py` | `Configurator`: reads/writes config.json, builds the projectors, saves tuning |
-| `blending/output.py` | Parent `ProjectorOutput` (full-screen window) and its 4 children: `ImageOutput`, `PatternOutput`, `TunerOutput`, `VideoOutput` |
-| `main.py` | `BlendingApp` (one method per command: `pattern`, `tune`, `prepare`, `show`, `play`); also the Doxygen Main Page |
-| `tests/test_blending.py` | 13 unit tests |
-| `ready_to_show/` | Pre-made images per laptop (`left/`, `right/`: 0 pattern, 1 original, 2 blended), `masks/`, `preview/` |
-| `images/source/` | The demo photo |
-| `media/` | Sample video (extra) |
-| `START_HERE.md` | Folder map and class-day plan |
-| `Doxyfile` | Run `doxygen Doxyfile`, open `docs/html/index.html` |
+Coordinate system for the geometry mode: the screen is the plane z = 0, x points right, y points down, and the projectors sit at z < 0 facing +z, so each optical axis is perpendicular to the screen. All lengths are in metres.
 
 ## Troubleshooting
 
-- **Bright band remains** → overlap too small or gamma too low: raise overlap, then gamma.
-- **Dark band remains** → overlap too big: lower it.
-- **Window opens on the laptop, not the projector** → set `--offset-x` to the laptop screen width.
-- **Images not at the same height** → physically adjust the projectors (lens shift / tilt); the software assumes they are level.
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| Brighter band remains | Overlap too small or gamma too low | Raise overlap first, then gamma |
+| Darker band | Overlap too big | Lower the overlap |
+| Doubled or ghosted picture in the middle | Projectors not aligned | Repeat step 1 and move the projectors |
+| Band only at the top or bottom | One projector is tilted | Level the projectors (lens shift or tilt); the software assumes they are level |
+| Window opens on the laptop, not the projector | Wrong offset | Set `--offset-x` to the laptop screen width |
+| `cannot read image` | Wrong path | Check the `--image` path |
+
+## Credits
+
+Demo photo by Rafael Peier on Unsplash (Unsplash License).
