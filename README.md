@@ -195,7 +195,3 @@ Coordinate system for the geometry mode: the screen is the plane z = 0, x points
 | Band only at the top or bottom | One projector is tilted | Level the projectors (lens shift or tilt); the software assumes they are level |
 | Window opens on the laptop, not the projector | Wrong offset | Set `--offset-x` to the laptop screen width |
 | `cannot read image` | Wrong path | Check the `--image` path |
-
-## Credits
-
-Demo photo by Rafael Peier on Unsplash (Unsplash License).
