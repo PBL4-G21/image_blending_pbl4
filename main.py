@@ -105,7 +105,6 @@ class BlendingApp:
     def show(self, side, offset_x=0, what="blended", image_path=None):
         w, h = self.config.resolution()
         if what == "pattern" and not image_path:
-            # w, h = self.config.resolution()
             PatternOutput(side, w, h, offset_x).run()
             return 0
         if not image_path:

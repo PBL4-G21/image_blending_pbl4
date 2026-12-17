@@ -98,16 +98,37 @@ class TunerOutput(ProjectorOutput):
     def run(self):
         self.open_window()
         w = self.part.shape[1]
-        cv2.createTrackbar("overlap px", self.window_name, self.overlap_px, w - 1, lambda v: None)
-        cv2.createTrackbar("gamma x10", self.window_name, int(self.gamma * 10), 40, lambda v: None)
+        steps = {ord("a"): (-1, 0.0),  ord("d"): (1, 0.0),
+                 ord("A"): (-10, 0.0), ord("D"): (10, 0.0),
+                 ord("g"): (0, -0.1),  ord("h"): (0, 0.1)}
+        show_values = False
+        result = None
+        print("a/d overlap -1/+1, A/D -10/+10, g/h gamma -0.1/+0.1, "
+              "t values on image, S save, Esc cancel")
+        print(f"overlap px = {self.overlap_px}, gamma = {self.gamma:.1f}")
+
         while True:
-            self.overlap_px = max(1, cv2.getTrackbarPos("overlap px", self.window_name))
-            self.gamma = max(1, cv2.getTrackbarPos("gamma x10", self.window_name)) / 10.0
-            self.show_frame(self.frame())
+            image = self.frame()
+            if show_values:
+                text = f"overlap {self.overlap_px}  gamma {self.gamma:.1f}"
+                cv2.putText(image, text, (20, 40), cv2.FONT_HERSHEY_SIMPLEX,
+                            1.0, (0, 255, 255), 2, cv2.LINE_AA)
+            self.show_frame(image)
+
             key = self.wait_key(30)
-            if key in (ord("s"), ord("S")):
-                self.close_window()
-                return self.overlap_px, self.gamma
-            if key == 27:
-                self.close_window()
-                return None
+            if key in steps:
+                d_overlap, d_gamma = steps[key]
+                self.overlap_px = min(max(self.overlap_px + d_overlap, 1), w - 1)
+                self.gamma = round(min(max(self.gamma + d_gamma, 0.1), 4.0), 1)
+                print(f"overlap px = {self.overlap_px}, gamma = {self.gamma:.1f}")
+            elif key == ord("t"):
+                show_values = not show_values
+            elif key in (ord("s"), ord("S")):
+                result = (self.overlap_px, self.gamma)
+                break
+            elif key == 27:
+                break
+
+        self.close_window()
+        cv2.waitKey(1)                 # lets macOS actually close the window
+        return result

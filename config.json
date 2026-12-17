@@ -1,38 +1,38 @@
 {
   "gamma": 2.2,
-  "overlap_px": 500,
+  "overlap_px": 560,
   "measured": {
-    "resolution": "1470 x 956",
-    "distance_between_lenses_m": 0.85,
-    "projected_image_width_m": 1.2,
-    "distance_to_screen_m": 1.8
+    "resolution": "1280 x 800",
+    "distance_between_lenses_m": 0.939,
+    "projected_image_width_m": 1.735,
+    "distance_to_screen_m": 2.176
   },
   "projectors": [
     {
       "name": "left",
       "position_m": [
-        -0.425,
+        -0.4695,
         0.0,
-        -1.8
+        -2.176
       ],
       "resolution": [
-        1470,
-        956
+        1280,
+        800
       ],
-      "throw_ratio": 1.5
+      "throw_ratio": 1.254178674351585
     },
     {
       "name": "right",
       "position_m": [
-        0.425,
+        0.4695,
         0.0,
-        -1.8
+        -2.176
       ],
       "resolution": [
-        1470,
-        956
+        1280,
+        800
       ],
-      "throw_ratio": 1.5
+      "throw_ratio": 1.254178674351585
     }
   ]
 }
