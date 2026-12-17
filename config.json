@@ -1,6 +1,6 @@
 {
-  "gamma": 2.2,
-  "overlap_px": 560,
+  "gamma": 1.8,
+  "overlap_px": 363,
   "measured": {
     "resolution": "1280 x 800",
     "distance_between_lenses_m": 0.939,
