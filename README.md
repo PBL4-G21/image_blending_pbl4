@@ -53,7 +53,7 @@ All settings live in `config.json`. Edit the `measured` block with the numbers f
 
 | Key | Meaning |
 | --- | --- |
-| `measured.resolution` | Projector resolution as `"width x height"`, e.g. `"1470 x 956"` |
+| `measured.resolution` | Projector resolution as `"width x height"`, e.g. `"1280 x 800"` |
 | `measured.distance_between_lenses_m` | Distance between the two lenses in metres |
 | `measured.projected_image_width_m` | Width of one projected image on the screen in metres |
 | `measured.distance_to_screen_m` | Distance from the lenses to the screen in metres |
@@ -72,8 +72,8 @@ One laptop drives the left projector and one drives the right. Run every `--side
 **1. Align and measure**
 
 ```bash
-python3 main.py pattern --side left  --offset-x 1470   # left laptop
-python3 main.py pattern --side right --offset-x 1470   # right laptop
+python3 main.py pattern --side left  --offset-x 1280   # left laptop
+python3 main.py pattern --side right --offset-x 1280   # right laptop
 ```
 
 The left projector shows a red ruler and the right projector shows a blue ruler. Both count pixels from the inner edge (the edge facing the other projector).
@@ -106,30 +106,42 @@ python3 main.py prepare
 Before blending (shows the bright band):
 
 ```bash
-python3 main.py show --side left  --what original --offset-x 1470   # left laptop
-python3 main.py show --side right --what original --offset-x 1470   # right laptop
+python3 main.py show --side left  --what original --offset-x 1280   # left laptop
+python3 main.py show --side right --what original --offset-x 1280   # right laptop
 ```
 
 After blending (the band should be gone):
 
 ```bash
-python3 main.py show --side left  --what blended --offset-x 1470    # left laptop
-python3 main.py show --side right --what blended --offset-x 1470    # right laptop
+python3 main.py show --side left  --what blended --offset-x 1280    # left laptop
+python3 main.py show --side right --what blended --offset-x 1280    # right laptop
 ```
 
 Press any key to close an image before starting the next step.
 
 If there is no time to type commands, open the PNG files from `images/left/` and `images/right/` in an image viewer and go full screen on the projector. `show` is better because the window has no borders.
 
-**4. Fine-tune (only if it still looks weird)**
+
+**4. Fine-tune (only if the two images aren't blended well)**
 
 Use this when the result of `prepare` still has a visible band or seam.
 
 ```bash
-python3 main.py tune --side left --offset-x 1470
+python3 main.py tune --side left --offset-x 1280
 ```
 
-Move the **overlap px** slider until the seam disappears, then the **gamma x10** slider (try 18–24). Press **S** to save to `config.json`, or **Esc** to cancel. Copy the same two values into `config.json` on the other laptop, then run `prepare` and `show` again.
+`tune` is controlled with the keyboard. Press **a** / **d** to change the overlap by 1 px (**A** / **D** for 10 px) until the seam disappears, then **g** / **h** to change the gamma by 0.1 (try 1.8 to 2.4). The current values are printed in the terminal, and **t** shows or hides them on the image. Press **S** to save to `config.json`, or **Esc** to cancel. Copy the same two values into `config.json` on the other laptop, then run `prepare` and `show` again.
+
+| Key | Action |
+| --- | --- |
+| `a` / `d` | Overlap −1 px / +1 px |
+| `A` / `D` (Shift) | Overlap −10 px / +10 px |
+| `g` / `h` | Gamma −0.1 / +0.1 |
+| `t` | Show or hide the values on the image |
+| `S` | Save to `config.json` and quit |
+| `Esc` | Cancel without saving |
+
+If a key does nothing, click the projector window once so it has keyboard focus.
 
 ## Command reference
 
