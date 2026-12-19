@@ -1,4 +1,4 @@
-# PBL4 G2 – Two-Projector Alpha Blending
+# PBL4 G2-1 – Two-Projector Alpha Blending
 
 Two projectors light one flat screen and overlap in the middle. The overlap strip is lit twice, so it is brighter than the rest of the image. This program builds a mask for each projector that fades its image out across the strip, so the two images add up to normal brightness and the seam disappears.
 
@@ -31,12 +31,18 @@ pip3 install -r requirements.txt
 ├── README.md
 ├── requirements.txt       Python packages (opencv-python, numpy)
 ├── config.json            room measurements and tuning values
-├── main.py                entry point (BlendingApp and the command-line parser)
-├── configurator.py        reads and writes config.json, builds the Projector objects
-├── projector.py           pinhole model of one projector, ray-plane geometry
-├── mask_generator.py      blending masks (step, smooth, measured overlap)
-├── image_splitter.py      ImageSplitter, ScreenSimulator, apply_mask
-├── output.py              full-screen windows: ImageOutput, PatternOutput, TunerOutput
+├── main.py                entry point: command-line parser and main() (written by hand)
+├── pbl4_g2/               the classes, one file per class, generated with M+
+│   ├── blending_app.py        BlendingApp: one method per command
+│   ├── configurator.py        reads and writes config.json, builds the Projector objects
+│   ├── projector.py           pinhole model of one projector, intersect_ray_plane()
+│   ├── mask_generator.py      blending masks (step, smooth, measured overlap)
+│   ├── image_splitter.py      ImageSplitter, apply_mask()
+│   ├── screen_simulator.py    ScreenSimulator (before/after preview)
+│   ├── projector_output.py    abstract full-screen window on one projector
+│   ├── image_output.py        final blended image
+│   ├── pattern_output.py      ruler for measuring the overlap
+│   └── tuner_output.py        live sliders for overlap and gamma
 └── images/
     ├── original/          source image (panorama_lake.jpg)
     ├── left/              generated: left image, before and after blending
@@ -188,12 +194,30 @@ BlendingApp ──owns──► Configurator ──builds──► Projector (2)
 
 | File | Class or function | Role |
 | --- | --- | --- |
-| `projector.py` | `Projector` | Pinhole model, forward and inverse ray tracing, ray-plane intersection |
-| `mask_generator.py` | `MaskGenerator` | Type A (1/counter) masks, Type B (smooth linear) masks, masks from a measured overlap |
-| `image_splitter.py` | `ImageSplitter`, `ScreenSimulator` | Cuts the source per projector; simulates the screen for the preview |
-| `configurator.py` | `Configurator` | Reads and writes `config.json`, builds the projectors, saves tuning |
-| `output.py` | `ProjectorOutput` and children | Full-screen windows on the projector |
-| `main.py` | `BlendingApp` | One method per command: `prepare`, `pattern`, `tune`, `show` |
+| `pbl4_g2/projector.py` | `Projector`, `intersect_ray_plane()` | Pinhole model, forward and inverse ray tracing, ray-plane intersection |
+| `pbl4_g2/mask_generator.py` | `MaskGenerator` | Type A (1/counter) masks, Type B (smooth linear) masks, masks from a measured overlap |
+| `pbl4_g2/image_splitter.py` | `ImageSplitter`, `apply_mask()` | Cuts the source per projector; multiplies an image by its mask |
+| `pbl4_g2/screen_simulator.py` | `ScreenSimulator` | Simulates the screen for the preview |
+| `pbl4_g2/configurator.py` | `Configurator` | Reads and writes `config.json`, builds the projectors, saves tuning |
+| `pbl4_g2/projector_output.py` and children | `ProjectorOutput`, `ImageOutput`, `PatternOutput`, `TunerOutput` | Full-screen windows on the projector |
+| `pbl4_g2/blending_app.py` | `BlendingApp`, `save_mask()` | One method per command: `prepare`, `pattern`, `tune`, `show` |
+| `main.py` | `build_parser()`, `main()` | Command line |
+
+### From UML to code (M+)
+
+The files in `pbl4_g2/` were generated with **M+** (astah plugin) from the class diagrams in the `uml_diagrams` repository, then filled with our code:
+
+1. The class diagrams (`PBL4_G2_UMLDiagram.asta`) list every class with its attributes, start values and operations.
+2. M+ generated one Python file per class with empty methods.
+3. Our code was written into the regions between `# ˅` and `# ˄`. Everything outside those regions is exactly what M+ generated, so M+ can generate again after a change to the diagrams and keeps the code inside the regions.
+
+What this means when reading the code:
+
+- Private names start with `__` (`self.__focal`, `self.__step_alpha()`), because M+ adds `__` to private members.
+- Static methods are `@classmethod`s (M+ generates them that way). They are called in the same way.
+- M+ sets every attribute to its start value from the diagram first, then our code inside the region sets the real value.
+- Constructors have no default values, so every call passes all arguments.
+- Functions that are not in a class (`<<module>>` boxes in the diagram) are not generated. `intersect_ray_plane()`, `apply_mask()` and `save_mask()` are written at the end of the file that uses them, and `build_parser()` and `main()` are in `main.py`.
 
 Coordinate system for the geometry mode: the screen is the plane z = 0, x points right, y points down, and the projectors sit at z < 0 facing +z, so each optical axis is perpendicular to the screen. All lengths are in metres.
 
