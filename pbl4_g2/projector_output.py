@@ -4,6 +4,7 @@
 from abc import *
 
 import cv2
+import numpy as np
 # ˄
 
 
@@ -34,6 +35,7 @@ class ProjectorOutput(object, metaclass=ABCMeta):
     def open_window(self):
         # ˅
         cv2.namedWindow(self.window_name, cv2.WINDOW_NORMAL)
+        cv2.imshow(self.window_name, np.zeros((100, 100, 3), np.uint8))
         cv2.moveWindow(self.window_name, self.offset_x, self.offset_y)
         cv2.setWindowProperty(self.window_name, cv2.WND_PROP_FULLSCREEN,
                               cv2.WINDOW_FULLSCREEN)

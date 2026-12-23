@@ -22,7 +22,7 @@ def build_parser():
     def add_side(p):
         p.add_argument("--side", required=True, choices=["left", "right"])
         p.add_argument("--offset-x", type=int, default=0,
-                       help="x of the projector display, e.g. 1440 for an extended screen")
+                       help="x of the projector display, e.g. 1470 for an extended screen")
 
     p = sub.add_parser("prepare", help="build masks and blended images")
     p.add_argument("--image", default=ORIGINAL)
@@ -35,7 +35,7 @@ def build_parser():
     add_side(pt)
     pt.add_argument("--save", help="write the pattern to this file instead of showing it")
 
-    t = sub.add_parser("tune", help="live sliders for overlap and gamma")
+    t = sub.add_parser("tune", help="manual keys for overlap and gamma")
     add_side(t)
     t.add_argument("--image", default=ORIGINAL)
 
