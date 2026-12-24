@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 # ˅
+"""!
+@file tuner_output.py
+@brief Full-screen window for changing the overlap and gamma with keys.
+"""
 import cv2
 import numpy as np
 
@@ -11,7 +15,9 @@ from pbl4_g2.projector_output import ProjectorOutput
 
 class TunerOutput(ProjectorOutput):
     # ˅
-    
+    """!
+    @brief Live tuner on the projector: change the overlap and gamma with keys.
+    """
     # ˄
 
     def __init__(self, side, part, overlap_px, gamma, offset_x):
@@ -23,14 +29,34 @@ class TunerOutput(ProjectorOutput):
         self.gamma = 2.2
 
         # ˅
+        ## @fn __init__(self, side, part, overlap_px, gamma, offset_x)
+        #  @brief Build the tuner.
+        #
+        #  @param[in] side       "left" or "right".
+        #  @param[in] part       This side's part of the source picture, not blended.
+        #  @param[in] overlap_px Starting overlap [px].
+        #  @param[in] gamma      Starting projector display gamma.
+        #  @param[in] offset_x   X of the projector display on the desktop [px].
+
         super().__init__(side, offset_x, 0)
+        ## @var part
+        #  This side's part of the source picture.
         self.part = part
+        ## @var overlap_px
+        #  Current overlap [px].
         self.overlap_px = int(overlap_px)
+        ## @var gamma
+        #  Current projector display gamma.
         self.gamma = float(gamma)
         # ˄
 
     def frame(self):
         # ˅
+        """!
+        @brief Blended picture for the current overlap and gamma.
+
+        @return Picture (uint8).
+        """
         h, w = self.part.shape[:2]
         ov = min(max(self.overlap_px, 1), w - 1)
         mask = MaskGenerator.from_overlap_pixels(w, h, ov, self.gamma)[self.side]
@@ -40,6 +66,14 @@ class TunerOutput(ProjectorOutput):
 
     def run(self):
         # ˅
+        """!
+        @brief Run the tuner until S or Esc.
+
+        Keys: a/d overlap -1/+1 px, A/D -10/+10 px, g/h gamma -0.1/+0.1 (0.1 .. 4.0),
+        t shows the values on the picture, s or S saves, Esc cancels. The values are also printed.
+
+        @return (overlap_px, gamma) after s or S; None after Esc.
+        """
         self.open_window()
         w = self.part.shape[1]
         steps = {ord("a"): (-1, 0.0),  ord("d"): (1, 0.0),
